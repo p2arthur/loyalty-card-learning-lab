@@ -31,6 +31,7 @@ Each guide includes a general explanation, a worked example outside the café do
 | [API contracts and module boundaries](software-engineering/02-api-contracts-and-module-boundaries.md) | Define an HTTP payload and explain how it relates to server ownership, UI props, and runtime checks |
 | [Choosing design patterns](software-engineering/03-choosing-design-patterns.md) | Match a pattern to a design problem and verify its benefit with a focused exercise |
 | [System design interview patterns](software-engineering/04-system-design-interview-patterns.md) | Recognize 25 recurring problems and explain a pattern, tradeoff, and failure case for each |
+| [API gateways, error boundaries, and token bucket rate limiting](software-engineering/05-api-gateway-and-edge-resilience.md) | Design gateway offloading and aggregation, choose partial-failure rules, centralize HTTP errors, and scale a token bucket rate limiter |
 
 ## Study method
 

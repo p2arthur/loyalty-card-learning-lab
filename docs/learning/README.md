@@ -30,6 +30,7 @@ Follow the sequence in the MVP plan for the remaining milestones. The learner ch
 | --- | --- | --- |
 | Milestone 3, step 01. Product catalog contract and module boundaries | Products module and live shared response verified. Client check and learner walkthrough pending. | [Catalog contract workbook](milestone-03-system-boundaries-and-api-contract/01-product-catalog-contract-and-boundaries.md) |
 | Milestone 3, step 02. Design pattern practice | Opportunities recorded. First repository sketch pending. | [Practice plan](milestone-03-system-boundaries-and-api-contract/02-design-pattern-practice.md) |
+| Milestone 3, step 03. API Gateway (offloading, aggregation, errors, rate limiting) | Core gateway, shared `@badge/http-errors`, and token bucket rate limiter implemented and typechecked. Server error/validation wiring and Redis caching next. | [API gateway deep-dive review](milestone-03-system-boundaries-and-api-contract/03-api-gateway-offloading-aggregation-and-resilience.md) |
 
 ## Practice preserved for later
 

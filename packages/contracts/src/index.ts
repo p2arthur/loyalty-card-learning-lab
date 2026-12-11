@@ -18,4 +18,13 @@ export interface LoginResponse {
   message: string;
 }
 
+export interface LoyaltyData {
+  totalPoints: number;
+}
+
+export interface UserData {
+  userId: number;
+  userLoyaltyPoints: LoyaltyData;
+}
+
 export type ProductResponse = ProductSummary[];

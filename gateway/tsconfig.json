@@ -1,0 +1,33 @@
+{
+  // Define initial inputs
+  "include": ["src/**/*.ts", "../server/src/middleware/request-logger.ts"],
+
+  "compilerOptions": {
+    // File Layout
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "module": "nodenext",
+
+    // Define Javascript level emitted code
+    "target": "es2024",
+    //Supply the standard javascript API types
+    "lib": ["es2024"],
+    "types": ["node"],
+
+    // Other Outputs
+    "sourceMap": true,
+    "rewriteRelativeImportExtensions": true,
+
+    // Stricter Typechecking Options
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Recommended Options
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
+  }
+}

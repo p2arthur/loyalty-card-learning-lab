@@ -1,11 +1,8 @@
 import express, { type Response, type Request } from "express";
-import type { ApiResponse, LoginData, LoginResponse } from "@badge/contracts";
+import type { LoginResponse } from "@badge/contracts";
 import { loginSuccess, missingCredentials } from "./login.responses.ts";
-import { logRequest } from "../../middleware/request-logger.ts";
 
 export const loginRouter = express.Router();
-
-loginRouter.use(logRequest);
 
 loginRouter.post("/", (req, res: Response<LoginResponse>) => {
   const email: unknown = req.body?.email;

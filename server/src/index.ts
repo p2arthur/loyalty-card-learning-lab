@@ -1,19 +1,20 @@
 import express from "express";
-import cors from "cors";
+import { GatewayCheck } from "./middleware/gateway-check.ts";
 import { productsRouter } from "./modules/products/products.routes.ts";
 import { loginRouter } from "./modules/login/login.routes.ts";
+import { checkConfig, config } from "./config.ts";
+import { loyaltyRouter } from "./modules/loyalty/loyalty.routes.ts";
 
-const serverPort = Number(process.env.SERVER_PORT);
-
-if (!Number.isInteger(serverPort)) {
-  throw new Error(`Server Port ${serverPort} is not valid`);
-}
+checkConfig();
 
 const app = express();
+app.use(GatewayCheck);
 
 app.use(express.json());
-app.use(cors({ origin: ["http://localhost:5173", "http://127.0.0.1/5173"] }));
 app.use("/products", productsRouter);
+app.use("/loyalty", loyaltyRouter);
 app.use("/login", loginRouter);
 
-app.listen(serverPort, () => console.log(`Listening on port ${serverPort}`));
+app.listen(config.SERVER_PORT, () =>
+  console.log(`Listening on port ${config.SERVER_PORT}`),
+);

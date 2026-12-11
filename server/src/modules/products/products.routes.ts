@@ -18,5 +18,7 @@ productsRouter.get("/", (req, res: Response<ProductResponse>) => {
 
   const products = catalog.filter((product) => product.id == productId);
 
+  console.log("Products list", products);
+
   res.json(products);
 });

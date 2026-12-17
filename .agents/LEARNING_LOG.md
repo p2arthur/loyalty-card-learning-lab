@@ -609,3 +609,17 @@ Earlier concept to revisit:
 - Learner correctly predicted why `req.query` needs `z.coerce.number()` (always strings) while `req.body` uses plain `z.number()`.
 - **Checks:** Both `server` and `gateway` passed `tsc --noEmit` (run by tutor). Live `curl` checks on the 4 invalid-input `400` cases remain to be reported by the learner.
 - **Saved next task:** Slice 3 — **Redis Cache-Aside** for public `GET /products` in `gateway/` (never caching private `GET /loyalty`), followed by moving the **Token Bucket rate limiter** into Redis with an atomic Lua script.
+
+### 2026-12-17 — PR #1 Merged & Production Engineering Themes Adopted
+
+- Merged PR #1 (`feat/pubsub-and-zod-validation` → `main` at `f158c7b`, 5 atomic commits preserving Redis Pub/Sub checkout flow, server `errorHandler`, `http-responses.ts`, `parseDto`, Zod DTOs, and split `@badge/contracts`).
+- Learner adopted recurring real-world engineering themes to weave naturally into upcoming vertical slices (alongside Backend Stages and Hello Interview's 5-step Delivery Framework):
+  - **Already applying (keep leaning in):** Shopify's modular monolith (strict domain modules + future ESLint boundaries), Stripe's API design (`x-request-id`, `@badge/http-errors`, `429` + `Retry-After`, future idempotency keys), Zerodha's boring tech stack.
+  - **High-ROI additions to weave in:**
+    1. **Jeff Dean's latency numbers:** 10-min timing check comparing in-memory `Map` vs. gateway→server HTTP hop vs. Redis vs. PostgreSQL.
+    2. **Google's SRE book:** Log request duration + status code in `gateway/src/middleware/request-logger.ts` (Four Golden Signals) and define 2–3 concrete SLOs.
+    3. **Netflix's chaos engineering:** Local fault-injection drills (e.g., `/loyalty` returning `500` or hanging `5s`) + `AbortSignal.timeout()` in `gateway/src/aggregators/home.routes.ts`.
+    4. **Cloudflare's postmortems:** 1-page blameless postmortems after real bugs or failure drills, ending with a concrete regression test or lint rule.
+    5. **Figma's Postgres scaling:** Early half only (constraints, locking, transactions, pooling, plus one `EXPLAIN ANALYZE` index scan vs. sequential scan exercise; skip sharding).
+    6. **Discord's database migrations:** One expand-and-contract zero-downtime column change drill when Postgres/Prisma migrations arrive.
+- **Exact next task for fresh conversation:** Resume **Slice 3 — Redis Caching (Cache-Aside)** for public `GET /products` in `gateway/` (`Stage 5: Caching` · `Hello Interview Phase 5`), starting with the diagnostic question on what goes wrong if `GET /home` is cached under a single `"cache:home"` key across User 1 and User 2. Then move the Token Bucket rate limiter to Redis (atomic Lua script), add gateway duration/status logging (Google SRE), run the Jeff Dean latency comparison, and add `AbortSignal.timeout()` + a `/loyalty` chaos drill (Netflix).

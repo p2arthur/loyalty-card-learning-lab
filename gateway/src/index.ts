@@ -16,7 +16,7 @@ app.use(rateLimiter);
 app.use(
   createProxyMiddleware({
     target: config.SERVER_URL,
-    pathFilter: ["/products", "/login"],
+    pathFilter: ["/products", "/login", "/checkout"],
     on: {
       proxyReq: (proxyReq, req, res) => {
         proxyReq.setHeader("x-internal-key", config.INTERNAL_API_KEY);

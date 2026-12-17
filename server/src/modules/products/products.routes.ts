@@ -1,13 +1,16 @@
 import express, { type Response } from "express";
 import type { ProductResponse, ProductSummary } from "@badge/contracts";
 import products from "../../../mock-data/products.json" with { type: "json" };
+import { BadRequestError, NotFoundError } from "@badge/http-errors";
+import { parseDto } from "../../utils/parse-dto.ts";
+import { productsSchema } from "./products.dto.ts";
 
 export const productsRouter = express.Router();
 
 const catalog: ProductSummary[] = products;
 
 productsRouter.get("/", (req, res: Response<ProductResponse>) => {
-  const { id } = req.query;
+  const { id } = parseDto(productsSchema, req.query);
 
   if (id === undefined) {
     res.json(catalog);
@@ -16,9 +19,11 @@ productsRouter.get("/", (req, res: Response<ProductResponse>) => {
 
   const productId: number = Number(id);
 
-  const products = catalog.filter((product) => product.id == productId);
+  const product = catalog.filter((product) => product.id == productId);
 
-  console.log("Products list", products);
+  if (product.length === 0) {
+    throw new NotFoundError("Product not found");
+  }
 
-  res.json(products);
+  res.json(product);
 });

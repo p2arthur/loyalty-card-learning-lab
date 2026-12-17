@@ -586,3 +586,26 @@ Earlier concept to revisit:
 - **Evidence & checks:** Both `gateway` and `server` passed `tsc --noEmit` (run by tutor). Learner confirmed live `429` response on burst requests against `localhost:3000/products`. Learner correctly solved the token-bucket refill transfer check (`Math.min(5, 3 + 10*1) - 1 = 4`) and explained why unexpected non-`HttpError` errors return a generic `500` instead of leaking internal details.
 - **Understanding & support:** Coaching covered Express error-middleware placement (bottom) and 4-parameter `fn.length` rule, Node 22 strip-only TS parameter-property limitation, workspace `package.json` exports, and fixing mutation/refill bugs (`bucket.tokens -= 1`, unconditional lazy refill, `* refilRate`). Mapped implemented practices to Cloud X Berry's 15 API best practices and Hello Interview's 5-step System Design Delivery Framework.
 - **Open follow-ups / next task:** Interview deep-dive transfer question on scaling the in-memory `Map` rate limiter across multiple gateway instances; optionally wire `@badge/http-errors` + `errorHandler` into `server/` as well, or add public-only caching / input validation.
+
+### 2026-12-11 — Server Error Handling Wired, Zod Installed (Paused Before DTOs)
+
+- Learner wired `@badge/http-errors` and `server/src/middleware/error-handler.ts` into `server/src/index.ts`, `gateway-check.ts`, `login.routes.ts`, `loyalty.routes.ts`, and `products.routes.ts`, and installed `zod` (`^4.6.7`) in `server/`.
+- Learner correctly explained why TypeScript interfaces (`req.body as LoginData`) do not provide runtime validation.
+- **Checks:** `tsc -p server/tsconfig.json --noEmit` passed (run by tutor). Minor follow-up: replace empty `console.log()` in `server/src/middleware/error-handler.ts` with `console.error(err)`.
+- **Saved next task:** Answer the `z.coerce.number()` vs `z.number()` prediction for `req.query`, implement `parseDto` + Zod DTOs for `login`, `loyalty`, and `products`, verify the `400`/`404` `curl` checks, and then begin **Redis caching**.
+
+### 2026-12-16 — Redis Pub/Sub (`POST /checkout` → `order.completed` Fan-Out)
+
+- Learner connected local Redis (`server/src/lib/redis.ts` with dedicated `publisher` and `subscriber` clients) and split `@badge/contracts` into `events/` (`OrderCompletedEvent`) and `http-payloads/`.
+- Learner implemented the publisher `POST /checkout` (`server/src/modules/checkout/checkout.routes.ts`, proxied through `gateway/src/index.ts`), shared in-memory `loyalty.store.ts`, and two independent subscribers (`loyalty.subscriber.ts` and `notifications.subscriber.ts`) reacting to `"order.completed"` without coupling `checkout` to either module.
+- **Evidence & checks:** Both `server` and `gateway` passed `tsc --noEmit` (run by tutor). Learner ran live `curl` checks confirming `POST localhost:3000/checkout` (`quantity: 2`) returned `201 Created` and asynchronously incremented `userId: 1`'s `totalPoints` from `100` to `120` in `GET localhost:3000/home?userId=1`.
+- **Understanding & support:** Covered REST vs. gRPC vs. Pub/Sub, why plain Redis Pub/Sub is ephemeral (live broadcast → safe for notifications, needs durable Redis Streams/Kafka/SQS for points at scale), why Redis separates cache (`allkeys-lru`) from state/queue (`noeviction`) at high scale, why `express.json()` on a proxy drains the `req` stream, and why async subscribers use `try/catch` + logging/DLQ instead of throwing `HttpError`.
+- **Saved next task:** Slice 2 — Server-side input validation with Zod DTOs (`parseDto` + schemas for `login`, `loyalty`, `products`, and `checkout`), followed by Slice 3 — Redis caching (`GET /products`) and Redis Token Bucket rate limiting in `gateway/`.
+
+### 2026-12-17 — Server Input Validation with Zod DTOs & Centralized Success Helpers
+
+- Learner added `server/src/utils/parse-dto.ts` (wrapping `schema.safeParse` and throwing `BadRequestError`), DTO schemas for all 4 modules (`login.dto.ts`, `loyalty.dto.ts`, `products.dto.ts`, `checkout.dto.ts`), and `server/src/utils/http-response.ts` (`ok`, `created`), removing the legacy `login.responses.ts`.
+- Diagnosed and resolved an upstream declaration typo in `zod@4.6.7` (`schemas.d.cts` `functionstring`) by pinning `zod@4.6.6`.
+- Learner correctly predicted why `req.query` needs `z.coerce.number()` (always strings) while `req.body` uses plain `z.number()`.
+- **Checks:** Both `server` and `gateway` passed `tsc --noEmit` (run by tutor). Live `curl` checks on the 4 invalid-input `400` cases remain to be reported by the learner.
+- **Saved next task:** Slice 3 — **Redis Cache-Aside** for public `GET /products` in `gateway/` (never caching private `GET /loyalty`), followed by moving the **Token Bucket rate limiter** into Redis with an atomic Lua script.

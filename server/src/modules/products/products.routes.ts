@@ -4,6 +4,8 @@ import { NotFoundError } from "@badge/http-errors";
 import { parseDto } from "../../utils/parse-dto.ts";
 import { productsSchema } from "./products.dto.ts";
 import { getAllProducts, getProductById } from "./products.repository.ts";
+import { seedProducts } from "./products.service.ts";
+import { ok } from "../../utils/http-responses.ts";
 
 export const productsRouter = express.Router();
 
@@ -24,4 +26,9 @@ productsRouter.get("/", async (req, res: Response<ProductResponse>) => {
   }
 
   res.json([product]);
+});
+
+productsRouter.post("/seed", async (require, res) => {
+  const result = await seedProducts();
+  ok(res, result);
 });

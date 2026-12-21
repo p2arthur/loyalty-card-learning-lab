@@ -1,35 +1,51 @@
 import express from "express";
-import { config } from "../config.ts";
 import { BadGatewayError } from "@badge/http-errors";
 
-export const homeRouter = express.Router();
+export function createHomeRouter({
+  internalApiKey,
+  serverUrl,
+  loyaltyTimeoutMs = 500,
+}: {
+  internalApiKey: string;
+  serverUrl: string;
+  loyaltyTimeoutMs?: number;
+}) {
+  const homeRouter = express.Router();
 
-homeRouter.get("/", async (req, res) => {
-  const { userId } = req.query;
+  homeRouter.get("/", async (req, res) => {
+    const { userId } = req.query;
 
-  const headers: Record<string, string> = {
-    "x-internal-key": config.INTERNAL_API_KEY,
-  };
+    const headers: Record<string, string> = {
+      "x-internal-key": internalApiKey,
+    };
 
-  if (typeof res.locals.requestId === "string") {
-    headers["x-request-id"] = res.locals.requestId;
-  }
+    if (typeof res.locals.requestId === "string") {
+      headers["x-request-id"] = res.locals.requestId;
+    }
 
-  const [productResult, loyaltyResult] = await Promise.allSettled([
-    fetch(`${config.SERVER_URL}/products`, { headers }),
-    fetch(`${config.SERVER_URL}/loyalty?userId=${userId}`, { headers }),
-  ]);
+    const [productResult, loyaltyResult] = await Promise.allSettled([
+      fetch(`${serverUrl}/products`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      }),
+      fetch(`${serverUrl}/loyalty?userId=${userId}`, {
+        headers,
+        signal: AbortSignal.timeout(loyaltyTimeoutMs),
+      }),
+    ]);
 
-  if (productResult.status === "rejected" || !productResult.value.ok) {
-    throw new BadGatewayError("Products service unavailable");
-  }
+    if (productResult.status === "rejected" || !productResult.value.ok) {
+      throw new BadGatewayError("Products service unavailable");
+    }
 
-  const products = await productResult.value.json();
-  let loyaltyData = null;
+    const products = await productResult.value.json();
+    let loyaltyData = null;
 
-  if (loyaltyResult.status === "fulfilled" && loyaltyResult.value.ok) {
-    loyaltyData = await loyaltyResult.value.json();
-  }
+    if (loyaltyResult.status === "fulfilled" && loyaltyResult.value.ok) {
+      loyaltyData = await loyaltyResult.value.json();
+    }
 
-  res.json({ products, loyaltyData });
-});
+    res.json({ products, loyaltyData });
+  });
+  return homeRouter;
+}

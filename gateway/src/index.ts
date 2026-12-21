@@ -3,9 +3,11 @@ import cors from "cors";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { config } from "./config.ts";
 import { logRequest } from "./middleware/request-logger.ts";
-import { homeRouter } from "./aggregators/home.routes.ts";
+import { createHomeRouter } from "./aggregators/home.routes.ts";
 import { errorHandler } from "./middleware/error-handler.ts";
 import { rateLimiter } from "./middleware/rate-limiter.ts";
+import { connectRedis } from "./lib/redis.ts";
+import { productsRouter } from "./modules/products/products.routes.ts";
 
 const app = express();
 
@@ -16,7 +18,7 @@ app.use(rateLimiter);
 app.use(
   createProxyMiddleware({
     target: config.SERVER_URL,
-    pathFilter: ["/products", "/login", "/checkout"],
+    pathFilter: ["/login", "/checkout"],
     on: {
       proxyReq: (proxyReq, req, res) => {
         proxyReq.setHeader("x-internal-key", config.INTERNAL_API_KEY);
@@ -29,9 +31,18 @@ app.use(
   }),
 );
 
-app.use("/home", homeRouter);
-
+app.use(
+  "/home",
+  createHomeRouter({
+    internalApiKey: config.INTERNAL_API_KEY,
+    serverUrl: config.SERVER_URL,
+    loyaltyTimeoutMs: 500,
+  }),
+);
+app.use("/products", productsRouter);
 app.use(errorHandler);
+
+await connectRedis();
 
 app.listen(config.GATEWAY_PORT, () => {
   console.log(`Gateway listening on port ${config.GATEWAY_PORT}`);

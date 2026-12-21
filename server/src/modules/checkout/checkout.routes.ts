@@ -2,25 +2,28 @@ import express from "express";
 import type { OrderCompletedEvent } from "@badge/contracts";
 import { publisher } from "../../lib/redis.ts";
 import { parseDto } from "../../utils/parse-dto.ts";
-import { checkoutSchema } from "./checkout.dto.ts";
-import { ok } from "../../utils/http-responses.ts";
+import { checkoutSchema, idempotencyHeaderSchema } from "./checkout.dto.ts";
+import { created, ok } from "../../utils/http-responses.ts";
+import { completeCheckout } from "./checkout.service.ts";
+import { BadRequestError } from "@badge/http-errors";
 
 export const checkoutRouter = express.Router();
 
 checkoutRouter.post("/", async (req, res) => {
+  const { "idempotency-key": idempotencyKey } = parseDto(
+    idempotencyHeaderSchema,
+    req.headers,
+  );
+  if (!idempotencyKey)
+    throw new BadRequestError("An order need an idempotency key");
   const { userId, productId, quantity } = parseDto(checkoutSchema, req.body);
-  const orderId = crypto.randomUUID();
-  const pointsEarned = quantity * 10;
 
-  const event: OrderCompletedEvent = {
-    orderId,
+  const result = await completeCheckout(
     userId,
     productId,
     quantity,
-    pointsEarned,
-  };
+    String(idempotencyKey),
+  );
 
-  await publisher.publish("order.completed", JSON.stringify(event));
-
-  ok(res, { message: "Checkout completed" });
+  result.replayed ? ok(res, result) : created(res, result);
 });

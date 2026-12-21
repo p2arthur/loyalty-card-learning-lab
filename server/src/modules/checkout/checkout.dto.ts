@@ -7,3 +7,9 @@ export const checkoutSchema = z.object({
 });
 
 export type CheckoutDto = z.infer<typeof checkoutSchema>;
+
+export const idempotencyHeaderSchema = z.object({
+  "idempotency-key": z.string().trim().min(1).max(128),
+});
+
+export type IdempotencyKeyDto = z.infer<typeof idempotencyHeaderSchema>;

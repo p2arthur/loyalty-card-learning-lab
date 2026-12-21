@@ -22,7 +22,6 @@ app.use("/checkout", checkoutRouter);
 app.use(errorHandler);
 
 await connectRedis();
-await registerLoyaltySubscriber();
 await registerNotificationSubscriber();
 app.listen(config.SERVER_PORT, () =>
   console.log(`Listening on port ${config.SERVER_PORT}`),

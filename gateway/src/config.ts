@@ -14,4 +14,5 @@ export const config = {
   SERVER_URL: requireEnv("SERVER_URL"),
   BUCKET_LIMIT: requireEnv("BUCKET_LIMIT"),
   REFIL_RATE: requireEnv("REFIL_RATE"),
+  REDIS_URL: requireEnv("REDIS_URL"),
 };

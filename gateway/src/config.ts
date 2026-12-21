@@ -15,4 +15,5 @@ export const config = {
   BUCKET_LIMIT: requireEnv("BUCKET_LIMIT"),
   REFIL_RATE: requireEnv("REFIL_RATE"),
   REDIS_URL: requireEnv("REDIS_URL"),
+  JWT_SECRET: requireEnv("JWT_SECRET"),
 };

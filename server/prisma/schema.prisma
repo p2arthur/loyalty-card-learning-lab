@@ -19,12 +19,14 @@ model User {
   name               String
   totalPoints        Int                  @default(0)
   createdAt          DateTime             @default(now())
+  passwordHash       String?
   orders             Order[]
   pointsTransactions PointsTransactions[]
 }
 
 model Product {
   id              Int      @id @default(autoincrement())
+  title           String?
   productName     String
   productQuantity Int
   priceCents      Int
@@ -43,6 +45,8 @@ model Order {
   product            Product?            @relation(fields: [productId], references: [id])
   productId          Int?
   pointsTransactions PointsTransactions?
+
+  @@index([userId])
 }
 
 model PointsTransactions {

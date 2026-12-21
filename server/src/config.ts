@@ -12,4 +12,5 @@ export const config = {
   SERVER_PORT: requireEnv("SERVER_PORT"),
   INTERNAL_API_KEY: requireEnv("INTERNAL_API_KEY"),
   REDIS_URL: requireEnv("REDIS_URL"),
+  JWT_SECRET: requireEnv("JWT_SECRET"),
 };

@@ -1,16 +1,17 @@
 import express, { type Response } from "express";
 import type { UserData } from "@badge/contracts";
 import { NotFoundError } from "@badge/http-errors";
-import { users } from "./loyalty.store.ts";
+import { prisma } from "../../lib/prisma.ts";
 import { parseDto } from "../../utils/parse-dto.ts";
 import { loyaltySchema } from "./loyalty.dto.ts";
+import { getUserLoyaltyPointsById } from "./loyalty.repository.ts";
 
 export const loyaltyRouter = express.Router();
 
-loyaltyRouter.get("/", (req, res): Response<UserData> => {
+loyaltyRouter.get("/", async (req, res): Promise<Response<UserData>> => {
   const { userId } = parseDto(loyaltySchema, req.query);
+  const userData = await getUserLoyaltyPointsById(userId);
 
-  const userData = users.find((user) => user.userId == Number(userId));
   console.log("User Data", userData);
 
   if (!userData) {

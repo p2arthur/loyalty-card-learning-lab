@@ -1,6 +1,6 @@
 import type { OrderCompletedEvent } from "@badge/contracts";
 import { subscriber } from "../../lib/redis.ts";
-import { addPoints } from "./loyalty.store.ts";
+import { addPoints } from "./loyalty.service.ts";
 
 export async function registerLoyaltySubscriber() {
   try {

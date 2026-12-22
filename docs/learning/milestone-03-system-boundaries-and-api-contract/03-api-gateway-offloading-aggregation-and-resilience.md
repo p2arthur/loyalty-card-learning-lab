@@ -130,3 +130,51 @@ flowchart LR
 1. **Wire `@badge/http-errors`, `errorHandler`, and server-side input validation** into `server/` (`loyalty.routes.ts`, `products.routes.ts`, `gateway-check.ts`, `login.routes.ts`).
 2. **Learn caching with Redis:** cache public `GET /products` safely while never caching private per-user `GET /loyalty` data (and optionally move the Token Bucket store to Redis).
 3. Verify the degraded path (`GET localhost:3000/home?userId=999`) and `POST localhost:3000/login` through the proxy.
+
+---
+
+## 6. `GET /home` End-to-End Request Lifecycle (Technical Reference — Updated 2026-12-22)
+
+This section reflects the updated implementation (Redis Lua token bucket, HS256 JWT `requireAuth`, `AbortSignal.timeout`, Zod DTO validation, and Prisma/PostgreSQL on `:3001`).
+
+### 30-Second Technical Summary
+
+> `GET /home` is an authenticated **gateway aggregation endpoint**. The Express gateway offloads cross-cutting edge concerns—CORS, correlation-ID logging, distributed Redis token-bucket rate limiting, and HS256 JWT verification—before fanning out two parallel upstream HTTP calls to the modular monolith on `:3001` using `Promise.allSettled` with independent timeouts. The backend enforces a shared-secret trust boundary (`x-internal-key`), validates inputs with Zod, and queries PostgreSQL via Prisma. The aggregator applies an **asymmetric partial-failure policy**: `/products` is fail-fast (`502 Bad Gateway`), while `/loyalty` degrades gracefully to `null` so users can still browse the menu.
+
+### Step-by-Step Trace
+
+1. **Edge entry & observability (`CORS` → `logRequest`)**
+   - `gateway/src/index.ts` applies browser origin policy via `cors` and enters `gateway/src/middleware/request-logger.ts`.
+   - `logRequest` captures a monotonic start timestamp (`performance.now()`), generates a UUID correlation ID, stores it in request-scoped `res.locals.requestId`, echoes it on the `x-request-id` response header, and registers a `res.on("finish")` listener to log status code, elapsed latency, and any `x-cache` header once the response completes.
+
+2. **Distributed rate limiting (`rateLimiter`)**
+   - `gateway/src/middleware/rate-limiter.ts` keys the client by IP (`ratelimit:<ip>`) and executes a **Redis Lua script (`EVAL`)** implementing a lazy-refill token bucket.
+   - Because Redis executes Lua scripts atomically on a single thread, concurrent requests across multiple gateway replicas cannot race on read-refill-decrement.
+   - If tokens are exhausted, it sets `Retry-After` and throws `TooManyRequestsError` (`429`). If Redis itself is unreachable, the limiter **fails open** (logs a warning and calls `next()`) so a cache outage does not take down the API.
+
+3. **Edge authentication (`requireAuth`)**
+   - Mounted specifically on `/home` (`gateway/src/index.ts`), `gateway/src/middleware/require-auth.ts` parses the `Authorization: Bearer <token>` header, verifies the HS256 JWT signature and expiration via `jose`, validates `payload.sub` as a positive integer, and attaches the trusted identity to `res.locals.userId`. Missing or invalid tokens throw `UnauthorizedError` (`401`).
+
+4. **Parallel upstream fan-out (`createHomeRouter`)**
+   - `gateway/src/aggregators/home.routes.ts` reads `res.locals.userId`, builds internal headers (`x-internal-key` and `x-request-id`), and dispatches two concurrent upstream requests to `:3001` inside `Promise.allSettled`:
+     - `GET /products` with `AbortSignal.timeout(2000)`
+     - `GET /loyalty?userId=<id>` with `AbortSignal.timeout(500)`
+   - *Future optimization noted by learner:* `/home` currently fetches `:3001/products` directly rather than checking the Redis product cache first.
+
+5. **Backend trust boundary & data access (`server:3001`)**
+   - Both internal requests hit `GatewayCheck` (`server/src/index.ts`) first, which rejects any request lacking the matching `x-internal-key` (`401`), ensuring `:3001` only trusts traffic from the gateway.
+   - Each route handler (`server/src/modules/products/products.routes.ts`, `server/src/modules/loyalty/loyalty.routes.ts`) validates query params against a Zod DTO via `parseDto`, queries PostgreSQL through its Prisma repository, and returns JSON (or throws a typed `HttpError` such as `NotFoundError`).
+
+6. **Asymmetric partial-failure handling & response assembly**
+   - **Critical dependency (`/products`):** If the promise rejected (timeout/network error) or `!response.ok`, the aggregator throws `BadGatewayError` (`502`), which short-circuits to the centralized 4-argument Express `errorHandler`.
+   - **Non-critical dependency (`/loyalty`):** If it rejects or returns non-2xx, `loyaltyData` stays `null` (**graceful degradation**).
+   - The gateway sends `200 OK` with `{ products, loyaltyData }`, which triggers `res.on("finish")` in `logRequest` to emit the final latency log.
+
+### Key Vocabulary
+
+- **Gateway offloading:** Moving cross-cutting concerns (CORS, logging, rate limiting, JWT auth) to the edge so backend modules stay focused on domain logic.
+- **Gateway aggregation (fan-out):** Collapsing multiple backend calls into one client-tailored endpoint (`GET /home`).
+- **Atomic execution (Lua in Redis):** Eliminating check-then-act race conditions across horizontally scaled gateway instances.
+- **Fail-open vs. fail-fast vs. graceful degradation:** `/home` uses all three—the rate limiter *fails open* on Redis errors, `/products` *fails fast* (`502`), and `/loyalty` *degrades gracefully* (`null`).
+- **Trust boundary:** `x-internal-key` + `GatewayCheck` separating untrusted public traffic from internal gateway-to-server traffic.
+- **Correlation ID propagation:** Passing `x-request-id` from the gateway into every downstream call so distributed logs can be traced back to one client request.

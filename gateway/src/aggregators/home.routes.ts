@@ -13,7 +13,7 @@ export function createHomeRouter({
   const homeRouter = express.Router();
 
   homeRouter.get("/", async (req, res) => {
-    const { userId } = req.query;
+    const userId = res.locals.userId ?? req.query.userId;
 
     const headers: Record<string, string> = {
       "x-internal-key": internalApiKey,

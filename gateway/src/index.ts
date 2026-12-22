@@ -8,6 +8,7 @@ import { errorHandler } from "./middleware/error-handler.ts";
 import { rateLimiter } from "./middleware/rate-limiter.ts";
 import { connectRedis } from "./lib/redis.ts";
 import { productsRouter } from "./modules/products/products.routes.ts";
+import { requireAuth } from "./middleware/require-auth.ts";
 
 const app = express();
 
@@ -15,12 +16,17 @@ app.use(cors({ origin: "http://localhost:5173" }));
 app.use(logRequest);
 app.use(rateLimiter);
 
+app.use("/checkout", requireAuth);
 app.use(
   createProxyMiddleware({
     target: config.SERVER_URL,
-    pathFilter: ["/login", "/checkout", "/products"],
+    pathFilter: ["/login", "/checkout"],
     on: {
       proxyReq: (proxyReq, req, res) => {
+        proxyReq.removeHeader("x-user-id");
+        if (typeof res.locals.userId === "number") {
+          proxyReq.setHeader("x-user-id", String(res.locals.userId));
+        }
         proxyReq.setHeader("x-internal-key", config.INTERNAL_API_KEY);
 
         if (typeof res.locals.requestId === "string") {
@@ -33,6 +39,7 @@ app.use(
 
 app.use(
   "/home",
+  requireAuth,
   createHomeRouter({
     internalApiKey: config.INTERNAL_API_KEY,
     serverUrl: config.SERVER_URL,

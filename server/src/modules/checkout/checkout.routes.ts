@@ -5,7 +5,7 @@ import { parseDto } from "../../utils/parse-dto.ts";
 import { checkoutSchema, idempotencyHeaderSchema } from "./checkout.dto.ts";
 import { created, ok } from "../../utils/http-responses.ts";
 import { completeCheckout } from "./checkout.service.ts";
-import { BadRequestError } from "@badge/http-errors";
+import { BadRequestError, UnauthorizedError } from "@badge/http-errors";
 
 export const checkoutRouter = express.Router();
 
@@ -16,8 +16,13 @@ checkoutRouter.post("/", async (req, res) => {
   );
   if (!idempotencyKey)
     throw new BadRequestError("An order need an idempotency key");
-  const { userId, productId, quantity } = parseDto(checkoutSchema, req.body);
+  const { productId, quantity } = parseDto(checkoutSchema, req.body);
 
+  const userId = Number(req.headers["x-user-id"]);
+
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw new UnauthorizedError("Missing authenticated user");
+  }
   const result = await completeCheckout(
     userId,
     productId,
